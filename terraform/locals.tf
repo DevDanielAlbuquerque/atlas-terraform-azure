@@ -1,9 +1,9 @@
 locals {
-  prefixo = "${var.project}-${var.ambiente}" # Prefixo padrão dos recursos
+  prefix = "${var.project}-${var.environment}" # Prefixo padrão dos recursos
 
   tags = {
     projeto    = var.project
-    ambiente   = var.ambiente
+    ambiente   = var.environment
     gerenciado = "terraform"
   }
 }

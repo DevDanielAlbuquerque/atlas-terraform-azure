@@ -6,13 +6,13 @@ variable "project" {
   default     = "atlas"
 }
 
-variable "ambiente" {
+variable "environment" {
   description = "Ambiente do projeto"
   type        = string
   default     = "prd"
 
   validation {
-    condition     = var.ambiente == "prd"
+    condition     = var.environment == "prd"
     error_message = "O Atlas suporta apenas o ambiente prd."
   }
 }
@@ -47,13 +47,13 @@ variable "subnet_cidr_api" {
   }
 }
 
-variable "subnet_cidr_banco" {
+variable "subnet_cidr_db" {
   description = "Faixa de endereços da subnet do banco."
   type        = string
   default     = "10.20.1.0/24"
 
   validation {
-    condition     = can(cidrhost(var.subnet_cidr_banco, 0))
+    condition     = can(cidrhost(var.subnet_cidr_db, 0))
     error_message = "Informe um CIDR válido para a subnet do banco."
   }
 }

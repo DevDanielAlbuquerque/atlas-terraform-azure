@@ -17,6 +17,8 @@ Esta documentação descreve a **base refatorada do PRD simulado**: uma VM Ubunt
 
 - **Refatoração estrutural — 27/11/2026:** branch `refactor/atlas-structure`, separação dos diretórios Terraform e Ansible, reorganização dos arquivos, comentários simplificados e novas validações de entradas. O plano retornou `No changes`; a comparação do state foi concluída pelo autor, sem necessidade de novo apply.
 
+- **Padronização de nomenclatura — 29/11/2026:** identificadores Terraform em inglês; 10 endereços migrados com blocos `moved`, preservando os 17 recursos, nomes físicos e tags. Apply: `0 added, 0 changed, 0 destroyed`; plano final: `No changes`.
+
 O nome PRD representa uma simulação de estudo; não implica prontidão para produção. A tag preserva código e documentação, não discos, dados ou o estado da infraestrutura.
 
 ## Estado do projeto
@@ -123,6 +125,7 @@ atlas-terraform-azure/
 │   ├── backend.tf
 │   ├── compute.tf
 │   ├── locals.tf
+│   ├── moved.tf
 │   ├── network.tf
 │   ├── providers.tf
 │   ├── resource_group.tf
@@ -141,6 +144,7 @@ O diretório `ansible/` está reservado para a próxima etapa. Enquanto estiver 
 | [providers.tf](terraform/providers.tf) | Configuração do AzureRM |
 | [backend.tf](terraform/backend.tf) | State remoto no Azure Blob Storage |
 | [locals.tf](terraform/locals.tf) | Prefixo e tags comuns |
+| [moved.tf](terraform/moved.tf) | Migração declarativa dos endereços no State |
 | [resource_group.tf](terraform/resource_group.tf) | Grupo de recursos |
 | [network.tf](terraform/network.tf) | VNet, subnets, IP público e NIC |
 | [security.tf](terraform/security.tf) | ASG, NSGs, regras e associações |
@@ -156,25 +160,30 @@ Requisito declarado: Terraform **>= 1.5**, AzureRM **~> 4.0**. O lockfile consul
 | Variável | Padrão | Finalidade |
 |---|---|---|
 | `project` | `atlas` | Nome base |
-| `ambiente` | `prd` | Identificação do ambiente |
+| `environment` | `prd` | Identificação do ambiente |
 | `location` | `eastus2` | Região Azure |
 | `vnet_cidr` | `10.20.0.0/16` | Espaço da VNet |
 | `subnet_cidr_api` | `10.20.2.0/24` | Sub-rede da aplicação |
-| `subnet_cidr_banco` | `10.20.1.0/24` | Sub-rede do banco |
+| `subnet_cidr_db` | `10.20.1.0/24` | Sub-rede do banco |
 | `ssh_allowed_cidrs` | Sem default | Lista de IPv4s públicos autorizados, cada um com `/32` |
 | `vm_size` | `Standard_D2als_v6` | Tamanho da VM |
 | `admin_username` | `azureuser` | Usuário Linux |
 | `ssh_public_key_path` | `~/.ssh/atlas-dev.pub` | Arquivo da chave pública |
 
-A variável `ambiente` aceita exclusivamente `prd`, mantendo a configuração consistente com o backend remoto. O Atlas utiliza um único ambiente de estudo.
+A variável `environment` aceita exclusivamente `prd`, mantendo a configuração consistente com o backend remoto. O Atlas utiliza um único ambiente de estudo.
 
 Os três CIDRs de rede possuem validação de formato, mas ainda não há validação de sobreposição ou pertencimento das subnets à VNet.
 
 A validação de SSH exige uma lista não vazia de endereços com formato IPv4 `/32`; ela não garante que cada endereço seja público ou esteja sob seu controle. Informe somente IPs públicos de saída de redes confiáveis, não endereços privados dos computadores.
 
-## Como executar
+## Convenções de nomenclatura
 
-Esta revisão foi preparada na branch `refactor/atlas-structure`; a integração à `main` ainda está pendente.
+- Identificadores Terraform em inglês e `snake_case`; comentários e descrições em português.
+- Nomes físicos e tags existentes na Azure preservados.
+- Quebras de linha LF, padronizadas via `.gitattributes`.
+- Os blocos `moved` permanecem versionados para registrar a migração dos 10 endereços.
+
+## Como executar
 
 As instruções abaixo consideram Linux/WSL, Azure CLI, Git e Terraform instalados, além de uma assinatura com permissões e quota disponíveis.
 
@@ -260,7 +269,7 @@ Se o IP público da sua conexão mudar, atualize `ssh_allowed_cidrs`, revise o p
 
 ## Validação do laboratório
 
-O autor confirmou o provisionamento dos 17 recursos e o acesso SSH autorizado à VM `vm-atlas-prd-api` em 22/11/2026. O `terraform validate` também retornou sucesso na preparação da refatoração. Em 27/11/2026, após a reorganização dos arquivos, o plano retornou `No changes` e o autor informou a conclusão da comparação dos endereços do state. Isso não comprova o bloqueio de todas as demais origens.
+O autor confirmou o provisionamento dos 17 recursos e o acesso SSH autorizado à VM `vm-atlas-prd-api` em 22/11/2026. O `terraform validate` também retornou sucesso na preparação da refatoração. Em 27/11/2026, após a reorganização dos arquivos, o plano retornou `No changes` e o autor informou a conclusão da comparação dos endereços do state. Em 29/11/2026, a migração dos identificadores foi aplicada sem adicionar, alterar ou destruir recursos; a validação e o plano final confirmaram `No changes`. Isso não comprova o bloqueio de todas as demais origens.
 
 Teste pendente no Windows/PowerShell:
 
@@ -305,7 +314,10 @@ Revise o que será removido e preserve dados necessários antes de confirmar. Ap
 - [x] Integrar a refatoração inicial de 22/11/2026 à `main`.
 - [x] Separar Terraform e Ansible e reorganizar os arquivos Terraform.
 - [x] Validar a refatoração estrutural sem alterações na infraestrutura.
-- [ ] Integrar a refatoração estrutural de 27/11/2026 à `main`.
+- [x] Integrar a refatoração estrutural de 27/11/2026 à `main`.
+- [x] Padronizar identificadores Terraform em inglês.
+- [x] Migrar 10 endereços com blocos `moved` e preservar os 17 recursos.
+- [ ] Integrar a padronização de nomenclatura à `main`.
 - [ ] Implementar inventário e playbooks Ansible para configuração das VMs.
 - [ ] Adicionar outputs úteis.
 - [ ] Implantar PostgreSQL e uma API simples em C#.
