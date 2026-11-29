@@ -180,7 +180,7 @@ A validação de SSH exige uma lista não vazia de endereços com formato IPv4 `
 
 - Identificadores Terraform em inglês e `snake_case`; comentários e descrições em português.
 - Nomes físicos e tags existentes na Azure preservados.
-- Quebras de linha LF; adoção de `.gitattributes` planejada.
+- Quebras de linha LF, padronizadas via `.gitattributes`.
 - Os blocos `moved` permanecem versionados para registrar a migração dos 10 endereços.
 
 ## Como executar
