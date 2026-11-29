@@ -1,7 +1,7 @@
 # Application Security Group
 
 resource "azurerm_application_security_group" "asg_api" {
-  name                = "asg-${local.prefixo}-api"
+  name                = "asg-${local.prefix}-api"
   location            = azurerm_resource_group.rg.location
   resource_group_name = azurerm_resource_group.rg.name
   tags                = local.tags
@@ -9,18 +9,18 @@ resource "azurerm_application_security_group" "asg_api" {
 
 # NSG - Banco de dados
 
-resource "azurerm_network_security_group" "nsg_banco" {
-  name                = "nsg-${local.prefixo}-banco"
+resource "azurerm_network_security_group" "nsg_db" {
+  name                = "nsg-${local.prefix}-banco"
   location            = azurerm_resource_group.rg.location
   resource_group_name = azurerm_resource_group.rg.name
   tags                = local.tags
 }
 
 # Permite PostgreSQL somente a partir do ASG da API
-resource "azurerm_network_security_rule" "regra_permitir_api_postgresql" {
+resource "azurerm_network_security_rule" "allow_api_postgresql" {
   name                        = "permitir-api-postgresql"
   resource_group_name         = azurerm_resource_group.rg.name
-  network_security_group_name = azurerm_network_security_group.nsg_banco.name
+  network_security_group_name = azurerm_network_security_group.nsg_db.name
 
   priority  = 100
   direction = "Inbound"
@@ -32,15 +32,15 @@ resource "azurerm_network_security_rule" "regra_permitir_api_postgresql" {
   ]
 
   source_port_range          = "*"
-  destination_address_prefix = var.subnet_cidr_banco
+  destination_address_prefix = var.subnet_cidr_db
   destination_port_range     = "5432"
 }
 
 # Bloqueia PostgreSQL das demais origens, inclusive da VNet
-resource "azurerm_network_security_rule" "regra_negar_postgresql" {
+resource "azurerm_network_security_rule" "deny_postgresql" {
   name                        = "negar-postgresql-demais"
   resource_group_name         = azurerm_resource_group.rg.name
-  network_security_group_name = azurerm_network_security_group.nsg_banco.name
+  network_security_group_name = azurerm_network_security_group.nsg_db.name
 
   priority  = 200
   direction = "Inbound"
@@ -49,26 +49,26 @@ resource "azurerm_network_security_rule" "regra_negar_postgresql" {
 
   source_address_prefix      = "*"
   source_port_range          = "*"
-  destination_address_prefix = var.subnet_cidr_banco
+  destination_address_prefix = var.subnet_cidr_db
   destination_port_range     = "5432"
 }
 
-resource "azurerm_subnet_network_security_group_association" "associacao_nsg_banco" {
-  subnet_id                 = azurerm_subnet.sub_rede_banco.id
-  network_security_group_id = azurerm_network_security_group.nsg_banco.id
+resource "azurerm_subnet_network_security_group_association" "nsg_db_association" {
+  subnet_id                 = azurerm_subnet.subnet_db.id
+  network_security_group_id = azurerm_network_security_group.nsg_db.id
 }
 
 # NSG - Aplicação
 
 resource "azurerm_network_security_group" "nsg_api" {
-  name                = "nsg-${local.prefixo}-api"
+  name                = "nsg-${local.prefix}-api"
   location            = azurerm_resource_group.rg.location
   resource_group_name = azurerm_resource_group.rg.name
   tags                = local.tags
 }
 
 # Permite SSH somente dos IPs autorizados
-resource "azurerm_network_security_rule" "regra_permitir_ssh_admin" {
+resource "azurerm_network_security_rule" "allow_ssh_admin" {
   name                        = "permitir-ssh-admin"
   resource_group_name         = azurerm_resource_group.rg.name
   network_security_group_name = azurerm_network_security_group.nsg_api.name
@@ -85,7 +85,7 @@ resource "azurerm_network_security_rule" "regra_permitir_ssh_admin" {
 }
 
 # Bloqueia SSH das demais origens
-resource "azurerm_network_security_rule" "regra_negar_ssh_demais" {
+resource "azurerm_network_security_rule" "deny_ssh_others" {
   name                        = "negar-ssh-demais"
   resource_group_name         = azurerm_resource_group.rg.name
   network_security_group_name = azurerm_network_security_group.nsg_api.name
@@ -101,8 +101,8 @@ resource "azurerm_network_security_rule" "regra_negar_ssh_demais" {
   destination_port_range     = "22"
 }
 
-resource "azurerm_subnet_network_security_group_association" "associacao_nsg_api" {
-  subnet_id                 = azurerm_subnet.sub_rede_api.id
+resource "azurerm_subnet_network_security_group_association" "nsg_api_association" {
+  subnet_id                 = azurerm_subnet.subnet_api.id
   network_security_group_id = azurerm_network_security_group.nsg_api.id
 }
 
